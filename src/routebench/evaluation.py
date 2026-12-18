@@ -65,7 +65,8 @@ def paired_interval(labels, baseline, candidate, *, seed=427, resamples=2000):
     rng = np.random.default_rng(seed)
     sums = np.zeros(resamples)
     for label in np.unique(labels):
-        rows = delta[labels == label]
+        # Canonicalize paired differences so a fixed seed survives row reordering.
+        rows = np.sort(delta[labels == label])
         sums += rng.choice(rows, size=(resamples, len(rows)), replace=True).sum(axis=1)
     return {
         "delta_candidate_minus_baseline": float(delta.mean()),
