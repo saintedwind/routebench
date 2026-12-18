@@ -34,3 +34,16 @@ python scripts/plot_results.py reports/clinc150-cpu.json reports/clinc150-routin
 ```
 
 The official English corpus is crowdsourced, and the task uses its ten domain labels. The recorded comparisons establish performance on the specified benchmark and CPU. Production traffic and other languages require separate validation.
+
+## Replaying the paired intervals
+
+The archived JSON preserves the original run. The current estimator sorts paired cost differences within each gold label before sampling. Reordering complete rows now preserves the seeded intervals. Pairing, stratum sizes and mean costs are unchanged.
+
+Replaying the 240 recorded decisions with seed 427 and 2,000 resamples gives the following 95% percentile intervals in cost units per request.
+
+| Cascade minus baseline | Mean difference | Lower | Upper |
+| --- | ---: | ---: | ---: |
+| Local model | -2.62083 | -2.87917 | -2.35417 |
+| Linear with review | 0.52083 | 0.32500 | 0.73750 |
+
+These estimates reuse the original predictions. No additional inference was performed.
