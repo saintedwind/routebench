@@ -202,3 +202,10 @@ def test_single_sample_evaluation_is_finite():
     assert interval["delta_candidate_minus_baseline"] == 1
     assert interval["low95"] == interval["high95"] == 1
     json.dumps({"metrics": summary, "interval": interval}, allow_nan=False)
+
+
+def test_equal_cost_prefers_review_in_either_order():
+    # Seven wrong routes cost 35, exactly the cost of 35 reviews.
+    raw = [Decision("banking", "linear", 0.8)] * 28 + [Decision("travel", "linear", 0.8)] * 7
+    for order in (raw, raw[::-1]):
+        assert choose_threshold(["banking"] * 35, order) == 1.01

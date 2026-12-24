@@ -4,6 +4,7 @@ import json
 import re
 import time
 from dataclasses import dataclass
+from fractions import Fraction
 from urllib.error import URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
@@ -96,18 +97,18 @@ def choose_threshold(gold: list[str], raw: list[Decision]) -> float:
     if not gold:
         raise ValueError("Threshold calibration requires non-empty validation data")
     labels = np.array(gold)
-    counts = {label: gold.count(label) for label in set(gold)}
-    weights = np.array([1 / counts[label] for label in gold])
+    strata = [np.flatnonzero(labels == label) for label in np.unique(labels)]
     scores = np.array([decision.score for decision in raw], dtype=float)
     accepted = np.array([loss(label, pred.label) for label, pred in zip(gold, raw, strict=True)])
     rejected = np.where(labels == OUTSIDE, 0, IN_SCOPE_REVIEW_COST)
-    return min(
-        GRID,
-        key=lambda threshold: (
-            float(weights @ np.where(scores >= threshold, accepted, rejected)),
-            -threshold,
-        ),
-    )
+
+    def objective(threshold):
+        costs = np.where(scores >= threshold, accepted, rejected)
+        # Compare exact domain means so rounding cannot break a cost tie.
+        total = sum(Fraction(int(costs[idx].sum()), len(idx)) for idx in strata)
+        return total, -threshold
+
+    return min(GRID, key=objective)
 
 
 class NoRedirect(HTTPRedirectHandler):
