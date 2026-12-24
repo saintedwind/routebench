@@ -215,3 +215,18 @@ def test_equal_cost_prefers_review_in_either_order():
 def test_calibration_rejects_invalid_probabilities(score):
     with pytest.raises(ValueError, match="finite probabilities"):
         choose_threshold(["work"], [Decision("work", "linear", score)])
+
+
+def test_sample_rejects_empty_or_repeated_records(corpus_path):
+    with pytest.raises(ValueError, match="non-empty"):
+        sample_test([])
+    pool = load(corpus_path)["test"]
+    with pytest.raises(ValueError, match="duplicate"):
+        sample_test(pool + pool[:1])
+
+
+@pytest.mark.parametrize("size", [True, 1.5, 0, -1])
+def test_sample_sizes_are_positive_integers(corpus_path, size):
+    pool = load(corpus_path)["test"][:1]
+    with pytest.raises(ValueError, match="positive integers"):
+        sample_test(pool, per_domain=size)
