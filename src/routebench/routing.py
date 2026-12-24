@@ -99,6 +99,8 @@ def choose_threshold(gold: list[str], raw: list[Decision]) -> float:
     labels = np.array(gold)
     strata = [np.flatnonzero(labels == label) for label in np.unique(labels)]
     scores = np.array([decision.score for decision in raw], dtype=float)
+    if not np.isfinite(scores).all() or np.any((scores < 0) | (scores > 1)):
+        raise ValueError("Validation scores must be finite probabilities")
     accepted = np.array([loss(label, pred.label) for label, pred in zip(gold, raw, strict=True)])
     rejected = np.where(labels == OUTSIDE, 0, IN_SCOPE_REVIEW_COST)
 

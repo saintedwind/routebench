@@ -209,3 +209,9 @@ def test_equal_cost_prefers_review_in_either_order():
     raw = [Decision("banking", "linear", 0.8)] * 28 + [Decision("travel", "linear", 0.8)] * 7
     for order in (raw, raw[::-1]):
         assert choose_threshold(["banking"] * 35, order) == 1.01
+
+
+@pytest.mark.parametrize("score", [None, float("nan"), float("inf"), -0.01, 1.01])
+def test_calibration_rejects_invalid_probabilities(score):
+    with pytest.raises(ValueError, match="finite probabilities"):
+        choose_threshold(["work"], [Decision("work", "linear", score)])
