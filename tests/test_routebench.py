@@ -202,3 +202,31 @@ def test_single_sample_evaluation_is_finite():
     assert interval["delta_candidate_minus_baseline"] == 1
     assert interval["low95"] == interval["high95"] == 1
     json.dumps({"metrics": summary, "interval": interval}, allow_nan=False)
+
+
+def test_equal_cost_prefers_review_in_either_order():
+    # Seven wrong routes cost 35, exactly the cost of 35 reviews.
+    raw = [Decision("banking", "linear", 0.8)] * 28 + [Decision("travel", "linear", 0.8)] * 7
+    for order in (raw, raw[::-1]):
+        assert choose_threshold(["banking"] * 35, order) == 1.01
+
+
+@pytest.mark.parametrize("score", [None, float("nan"), float("inf"), -0.01, 1.01])
+def test_calibration_rejects_invalid_probabilities(score):
+    with pytest.raises(ValueError, match="finite probabilities"):
+        choose_threshold(["work"], [Decision("work", "linear", score)])
+
+
+def test_sample_rejects_empty_or_repeated_records(corpus_path):
+    with pytest.raises(ValueError, match="non-empty"):
+        sample_test([])
+    pool = load(corpus_path)["test"]
+    with pytest.raises(ValueError, match="duplicate"):
+        sample_test(pool + pool[:1])
+
+
+@pytest.mark.parametrize("size", [True, 1.5, 0, -1])
+def test_sample_sizes_are_positive_integers(corpus_path, size):
+    pool = load(corpus_path)["test"][:1]
+    with pytest.raises(ValueError, match="positive integers"):
+        sample_test(pool, per_domain=size)

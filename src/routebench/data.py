@@ -78,6 +78,12 @@ def load(directory: Path) -> dict[str, list[Example]]:
 
 def sample_test(examples: list[Example], per_domain: int = 20, outside: int = 40) -> list[Example]:
     """Fixed hash order within each label, independent of system predictions."""
+    if not examples:
+        raise ValueError("Sampling requires a non-empty pool")
+    if len({example.id for example in examples}) != len(examples):
+        raise ValueError("Sample pool contains duplicate example IDs")
+    if any(type(n) is not int or n < 1 for n in (per_domain, outside)):
+        raise ValueError("Sample sizes must be positive integers")
     grouped = defaultdict(list)
     for example in examples:
         grouped[example.label].append(example)
